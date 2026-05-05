@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GESTURA — Hand Gesture Universe</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- ════════════════════════════════════
+       SPLASH / INTRO SCREEN
+  ════════════════════════════════════ -->
+  <div id="splash-screen">
+    <div class="splash-content">
+      <div class="splash-logo">
+        <div class="logo-ring ring1"></div>
+        <div class="logo-ring ring2"></div>
+        <div class="logo-ring ring3"></div>
+        <span class="logo-hand">✋</span>
+      </div>
+      <h1 class="splash-title">GESTURA</h1>
+      <p class="splash-sub">Hand Gesture Universe</p>
+      <p class="splash-desc">Control fire, water, lightning &amp; particles<br>with the power of your hands</p>
+      <button id="start-btn" class="cta-btn">
+        <span class="btn-icon">📷</span>
+        <span>Activate Camera</span>
+        <div class="btn-glow"></div>
+      </button>
+      <p class="splash-note">Camera access required · Runs 100% in your browser · No data sent</p>
+    </div>
+    <div class="splash-bg">
+      <div class="bg-orb orb1"></div>
+      <div class="bg-orb orb2"></div>
+      <div class="bg-orb orb3"></div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════
+       MAIN APP
+  ════════════════════════════════════ -->
+  <div id="app" class="hidden">
+
+    <!-- Camera video (hidden, used for MediaPipe) -->
+    <video id="camera-feed" autoplay muted playsinline></video>
+
+    <!-- Main canvas for visual effects -->
+    <canvas id="main-canvas"></canvas>
+
+    <!-- Landmark overlay canvas -->
+    <canvas id="landmark-canvas"></canvas>
+
+    <!-- ── HUD TOP BAR ── -->
+    <header class="hud-bar hud-top">
+      <div class="hud-logo">GESTURA</div>
+      <div class="hud-status">
+        <div class="status-dot" id="tracking-dot"></div>
+        <span id="tracking-label">Initializing…</span>
+      </div>
+      <div class="hud-stats">
+        <span id="fps-counter">-- FPS</span>
+        <button id="fullscreen-btn" class="icon-btn" title="Fullscreen">⛶</button>
+        <button id="screenshot-btn" class="icon-btn" title="Screenshot">📸</button>
+      </div>
+    </header>
+
+    <!-- ── MODE SELECTOR ── -->
+    <nav class="mode-nav" id="mode-nav">
+      <div class="mode-label">SELECT MODE</div>
+      <div class="mode-cards">
+        <button class="mode-card active" data-mode="particles">
+          <span class="mode-icon">✨</span>
+          <span class="mode-name">Particles</span>
+          <div class="card-glow"></div>
+        </button>
+        <button class="mode-card" data-mode="fire">
+          <span class="mode-icon">🔥</span>
+          <span class="mode-name">Fire</span>
+          <div class="card-glow"></div>
+        </button>
+        <button class="mode-card" data-mode="water">
+          <span class="mode-icon">💧</span>
+          <span class="mode-name">Water</span>
+          <div class="card-glow"></div>
+        </button>
+        <button class="mode-card" data-mode="lightning">
+          <span class="mode-icon">⚡</span>
+          <span class="mode-name">Lightning</span>
+          <div class="card-glow"></div>
+        </button>
+        <button class="mode-card" data-mode="game">
+          <span class="mode-icon">🎮</span>
+          <span class="mode-name">Game</span>
+          <div class="card-glow"></div>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ── GESTURE HINTS ── -->
+    <div class="gesture-hints" id="gesture-hints">
+      <div class="hint-title">GESTURES</div>
+      <div class="hint-list" id="hint-list">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <!-- ── GAME HUD (only shown in game mode) ── -->
+    <div class="game-hud hidden" id="game-hud">
+      <div class="game-score">
+        <span class="score-label">SCORE</span>
+        <span class="score-value" id="score-value">0</span>
+      </div>
+      <div class="game-lives">
+        <span class="lives-label">LIVES</span>
+        <span class="lives-value" id="lives-value">❤️❤️❤️</span>
+      </div>
+      <div class="game-level">
+        <span class="level-label">LEVEL</span>
+        <span class="level-value" id="level-value">1</span>
+      </div>
+    </div>
+
+    <!-- ── LOADING OVERLAY ── -->
+    <div id="loading-overlay">
+      <div class="loader-ring"></div>
+      <p id="loading-text">Loading MediaPipe…</p>
+    </div>
+
+    <!-- ── ERROR OVERLAY ── -->
+    <div id="error-overlay" class="hidden">
+      <div class="error-box">
+        <span class="error-icon">⚠️</span>
+        <h2>Camera Access Needed</h2>
+        <p id="error-msg">Please allow camera access and refresh the page.</p>
+        <button onclick="location.reload()" class="cta-btn sm">Retry</button>
+      </div>
+    </div>
+
+    <!-- ── GAME OVER ── -->
+    <div id="game-over-overlay" class="hidden">
+      <div class="gameover-box">
+        <h2>GAME OVER</h2>
+        <p>Final Score: <span id="final-score">0</span></p>
+        <button id="restart-btn" class="cta-btn sm">Play Again</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ════════════════════════════════════
+       SCRIPTS
+  ════════════════════════════════════ -->
+
+  <!-- MediaPipe via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+  <!-- App modules (loaded via app.js) -->
+  <script src="modes/particles.js"></script>
+  <script src="modes/fire.js"></script>
+  <script src="modes/water.js"></script>
+  <script src="modes/lightning.js"></script>
+  <script src="modes/game.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
